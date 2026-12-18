@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0b0710">
+  <title>绯色回响 · 共鸣者图鉴</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="public.css">
+</head>
+<body>
+  <div class="ambient ambient--a" aria-hidden="true"></div>
+  <div class="ambient ambient--b" aria-hidden="true"></div>
+
+  <div id="app" class="app">
+    <header class="hero">
+      <p class="eyebrow">ARCHIVE · 千问回响 v0.21</p>
+      <h1 class="hero__title"><span>绯色回响</span><em>共鸣者收藏</em></h1>
+      <p class="hero__sub">官方 Spine 3.8 立绘 · 动态 + 静态 · 粉丝欣赏页</p>
+      <div class="hero__stats" aria-label="收藏统计">
+        <div class="stat"><strong id="statChars">—</strong><span>角色</span></div>
+        <div class="stat"><strong id="statRigs">—</strong><span>动态立绘</span></div>
+        <div class="stat"><strong id="statSkins">—</strong><span>皮肤</span></div>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="搜索与筛选">
+      <label class="searchBox">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 4.4 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="search" type="search" inputmode="search" autocomplete="off" placeholder="搜索名字 / 编号 / 皮肤">
+      </label>
+      <button id="skinsOnly" class="filterBtn" type="button" aria-pressed="false">只看多套立绘</button>
+    </section>
+
+    <div class="listHeader">
+      <span id="count">载入中…</span>
+      <span class="listHint">点击角色，查看官方动态立绘</span>
+    </div>
+
+    <div id="boot" class="boot">
+      <div class="spinner"></div>
+      <span>正在读取收藏清单…</span>
+    </div>
+    <div id="empty" class="empty" hidden>没有匹配的角色</div>
+    <main id="grid" class="grid" aria-live="polite"></main>
+
+    <footer class="footer">
+      <p>粉丝向角色图鉴 · 仅供欣赏 · 素材版权归原游戏权利人所有</p>
+      <p class="footer__credit">Spine Runtimes 3.8 · 本页为非官方粉丝站点</p>
+    </footer>
+  </div>
+
+  <div id="detail" class="detail" aria-hidden="true">
+    <div class="detail__scrim" data-close></div>
+    <section class="detail__panel" role="dialog" aria-modal="true" aria-labelledby="detailName">
+      <header class="detail__head">
+        <div class="detail__titles">
+          <p id="detailMeta" class="detail__eyebrow"></p>
+          <h2 id="detailName">—</h2>
+          <p id="detailSub" class="detail__sub"></p>
+        </div>
+        <button id="closeDetail" class="iconBtn" type="button" aria-label="关闭详情">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="detail__body">
+        <div class="stageColumn">
+          <div class="stageWrap">
+            <div id="stage" class="stage">
+              <canvas id="stageCanvas" width="1024" height="1024" aria-label="动态立绘"></canvas>
+              <img id="staticImg" class="staticImg" alt="" hidden>
+              <div id="stageOverlay" class="stageOverlay">
+                <div id="stageSpinner" class="spinner"></div>
+                <span id="stageText">加载立绘…</span>
+              </div>
+              <div id="stageHint" class="stageHint" hidden>轻触角色互动</div>
+            </div>
+            <div class="stageModes" role="tablist" aria-label="立绘类型">
+              <button type="button" class="modeBtn is-active" data-mode="live" role="tab" aria-selected="true">动态</button>
+              <button type="button" class="modeBtn" data-mode="static" role="tab" aria-selected="false">静态</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="detailControls">
+          <div id="skinBlock" class="controlBlock" hidden>
+            <div class="controlLabel">立绘 / 皮肤</div>
+            <div id="skinChips" class="chips"></div>
+          </div>
+          <div id="animationBlock" class="controlBlock">
+            <div class="controlLabel">官方动作 <span id="animCount"></span></div>
+            <div id="animChips" class="chips"></div>
+          </div>
+          <div class="detailActions">
+            <a id="downloadStatic" class="actionBtn actionBtn--primary" download>下载静态 PNG</a>
+            <a id="openAvatar" class="actionBtn" target="_blank" rel="noopener">官方头像</a>
+            <a id="openSource" class="actionBtn" target="_blank" rel="noopener">原始文件</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="spine-webgl.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
