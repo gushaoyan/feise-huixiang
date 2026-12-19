@@ -69,6 +69,7 @@
   ];
   const HIDDEN_ANIMS = new Set(['bg', 'bgshow']);
   const INTERACTION_ANIMS = ['touch', 'happy', 'shy', 'surprise', 'suprise', 'angry', 'sad'];
+  const CDN_BASE = 'https://cdn.jsdelivr.net/gh/gushaoyan/feise-huixiang@main/';
   const state = {
     chars: [],
     cards: new Map(),
@@ -87,6 +88,10 @@
     staticLoaded: false,
     staticError: false,
     staticSrc: null,
+    staticDesired: null,
+    staticFallback: false,
+    staticFallbackAll: false,
+    dynamicFallback: false,
     rafId: 0,
     lastFrame: 0,
     currentAnim: null,
@@ -97,6 +102,13 @@
 
   function isLoop(name) {
     return typeof name === 'string' && name.indexOf('idle') === 0;
+  }
+
+  function cdnUrl(rel) {
+    if (typeof rel === 'string' && rel.indexOf('../') === 0) {
+      return CDN_BASE + rel.slice(3);
+    }
+    return rel;
   }
 
   function animLabel(name) {
@@ -230,6 +242,12 @@
       refreshOverlay();
     });
     els.staticImg.addEventListener('error', () => {
+      if (!state.staticFallback && state.staticDesired) {
+        state.staticFallback = true;
+        state.staticFallbackAll = true;
+        loadStaticImage();
+        return;
+      }
       state.staticLoaded = false;
       state.staticError = true;
       refreshOverlay();
@@ -256,8 +274,10 @@
     state.rigIndex = Math.min(Math.max(0, rigIndex), Math.max(0, c.rigs.length - 1));
     state.currentRig = null;
     state.staticSrc = null;
+    state.staticDesired = null;
     state.staticLoaded = false;
     state.staticError = false;
+    state.staticFallback = false;
     state.loadingDynamic = false;
     state.rigToken++;
     disposeRig();
@@ -341,16 +361,18 @@
 
     els.openAvatar.href = c.avatar;
     els.openSource.href = '../data/spine/' + rig.id + '/';
-    els.downloadStatic.href = rig.static;
-    els.downloadStatic.download = c.name + '_' + rig.id + '.png';
+    els.downloadStatic.href = cdnUrl(rig.static);
+    els.downloadStatic.download = c.name + '_' + rig.id + '.webp';
 
-    if (state.staticSrc !== rig.static) {
-      state.staticSrc = rig.static;
+    if (state.staticDesired !== rig.static) {
+      state.staticDesired = rig.static;
+      state.staticSrc = null;
       state.staticLoaded = false;
       state.staticError = false;
-      els.staticImg.src = rig.static;
-      els.staticImg.alt = c.name + ' 静态立绘';
+      state.staticFallback = false;
     }
+    els.staticImg.alt = c.name + ' 静态立绘';
+    if (state.mode === 'static') loadStaticImage();
 
     if (rig.label === '默认') {
       state.subBase = [c.englishName, '默认立绘'].filter(Boolean).join(' · ');
@@ -411,10 +433,8 @@
 
     if (mode === 'static') {
       stopLoop();
+      loadStaticImage();
       syncModeUI();
-      if (state.staticSrc && !state.staticLoaded && !state.staticError) {
-        // src is already assigned; onload/onerror will finish the state.
-      }
       return;
     }
 
@@ -439,6 +459,20 @@
     els.staticImg.hidden = live;
     els.animationBlock.hidden = !live || !state.rig || state.loadingDynamic;
     els.stageHint.hidden = !live || !state.rig || state.loadingDynamic || !state.rig.interaction;
+    refreshOverlay();
+  }
+
+  function loadStaticImage() {
+    if (state.mode !== 'static') return;
+    const rel = state.staticDesired;
+    if (!rel || state.staticError) return;
+    const useFallback = state.staticFallback || state.staticFallbackAll;
+    const url = useFallback ? rel : cdnUrl(rel);
+    if (state.staticSrc === url && state.staticLoaded) return;
+    state.staticSrc = url;
+    state.staticLoaded = false;
+    state.staticError = false;
+    els.staticImg.src = url;
     refreshOverlay();
   }
 
@@ -642,7 +676,8 @@
     syncModeUI();
 
     const { gl, renderer } = state.webgl;
-    const am = new window.spine.webgl.AssetManager(gl, '../data/spine/' + rig.id + '/');
+    const assetBase = state.dynamicFallback ? ('../data/spine/' + rig.id + '/') : (CDN_BASE + 'data/spine/' + rig.id + '/');
+    const am = new window.spine.webgl.AssetManager(gl, assetBase);
     am.loadBinary(rig.id + '.skel');
     am.loadTextureAtlas(rig.id + '.atlas');
     const started = performance.now();
@@ -733,6 +768,16 @@
       try { am.dispose(); } catch (e) { /* ignore */ }
       if (token !== state.rigToken) return;
       console.error(err);
+      if (!state.dynamicFallback) {
+        state.dynamicFallback = true;
+        state.loadingDynamic = false;
+        state.rig = null;
+        state.currentAnim = null;
+        els.animChips.innerHTML = '';
+        els.animCount.textContent = '';
+        loadCurrentRig();
+        return;
+      }
       state.loadingDynamic = false;
       state.rig = null;
       state.currentAnim = null;
